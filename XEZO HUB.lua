@@ -7,6 +7,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local VirtualInputManager = game:GetService("VirtualInputManager")
+local upSwapActive = false
 
 local player = Players.LocalPlayer
 local flags = { infJump = false, flyLeft = false, flyRight = false, flySpeed = 60, autoGrab = false, antiRagdoll = false, autoBet = false }
@@ -121,4 +122,37 @@ RunService.Heartbeat:Connect(function()
     elseif flags.flyRight then root.Velocity = Vector3.new(root.CFrame.RightVector.X * flags.flySpeed, root.Velocity.Y, root.CFrame.RightVector.Z * flags.flySpeed) end
     
     if flags.infJump and UserInputService:IsKeyDown(Enum.KeyCode.Space) then root.Velocity = Vector3.new(root.Velocity.X, 42, root.Velocity.Z) end
+end)
+
+local function executeUpSwap()
+    local char = getChar()
+    if not char then return end
+    
+    -- Ищем предмет с именем "Brainrot" (название по умолчанию)
+    local tool = char:FindFirstChildOfClass("Tool")
+    if tool and tool.Name:lower():find("brainrot") then
+        local root = char:FindFirstChild("HumanoidRootPart")
+        if root then
+            root.Velocity = Vector3.new(root.Velocity.X, 100, root.Velocity.Z) -- Подкидывание
+            tool.Parent = player.Backpack -- Убираем из рук
+        end
+    end
+end
+
+-- [ИНТЕГРАЦИЯ В ИНИЦИАЛИЗАЦИЮ]
+-- (Добавьте эту строку в блок createToggleWithBind)
+createToggleWithBind("upSwap", "UpSwap (Brainrot)", Color3.fromRGB(255, 69, 0), function(s) 
+    upSwapActive = s 
+end)
+
+-- [ОБНОВЛЕНИЕ БЛОКА BIND ВНУТРИ RunService (или InputBegan)]
+-- Для активации по бинду:
+UserInputService.InputBegan:Connect(function(input, gpe)
+    if gpe then return end
+    -- ... (ваш текущий код) ...
+    
+    -- Логика UpSwap по бинду
+    if binds.upSwap and input.KeyCode == binds.upSwap and upSwapActive then
+        executeUpSwap()
+    end
 end)
